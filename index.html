@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0f1514">
-<meta name="luz-version" content="1.1">
+<meta name="luz-version" content="1.2">
 <title>Luz</title>
 <link rel="manifest" href="manifest.json?v=2">
 <link rel="icon" href="icon-192.png">
@@ -131,6 +131,7 @@ td.n{text-align:right;white-space:nowrap}
         <label>Batería ahora (%)<input id="inA" type="number" inputmode="numeric" min="0" max="100" placeholder="20"></label>
         <label>Cargar hasta (%)<input id="inB" type="number" inputmode="numeric" min="0" max="100" placeholder="80"></label>
       </div>
+      <div class="seg" style="margin-top:4px"><button id="cA0" class="on">Cargo a las 00:00</button><button id="cAhora">Cargo ahora</button></div>
       <div id="resCoche" class="res"></div>
     </div>
     <div id="aparatos"></div>
@@ -166,7 +167,7 @@ td.n{text-align:right;white-space:nowrap}
 <div id="toast"></div>
 
 <script>
-const VERSION='1.1';
+const VERSION='1.2';
 //#LOGIC-START
 const TZ='Europe/Madrid';
 const FIJOS=['1-1','1-6','5-1','8-15','10-12','11-1','12-6','12-8','12-25'];
@@ -203,8 +204,8 @@ function simular(ini,kwh,kw){
 }
 // ---- Aparatos (consumo por ciclo según etiqueta) ----
 const APARATOS=[
- {n:'Lavadora Siemens iQ500 · WM14Q468ES',v:[{l:'Algodón 60 °C, media carga',k:0.53},{l:'Algodón 40 °C, media carga',k:0.51},{l:'Algodón 60 °C, carga completa (aprox.)',k:0.78}]},
- {n:'Secadora Bosch bomba de calor · WTG85230EE',v:[{l:'Algodón, carga completa',k:1.80},{l:'Algodón, media carga',k:1.04}]},
+ {n:'Lavadora Siemens iQ500 · WM14Q468ES',v:[{l:'Algodón 40 °C, carga completa',k:0.64,nota:'tope: a 40 °C algo menos'}]},
+ {n:'Secadora Bosch bomba de calor · WTG85230EE',v:[{l:'Algodón, listo para guardar, entero',k:1.80,nota:'≈3 h 30 min'}]},
  {n:'Lavavajillas Balay · 3VF301NP',v:[{l:'Programa Eco',k:1.02}],aviso:'Su placa dice 2,0–2,4 kW. No lo pongas con el coche cargando (≈2,8 kW): suman más de tus 4,6 kW y puede saltar el ICP.'}
 ];
 //#LOGIC-END
@@ -291,6 +292,7 @@ function renderTarifa(){
 function ls(k,d){try{const v=localStorage.getItem('luz_'+k);return v===null?d:v;}catch(e){return d;}}
 function lsSet(k,v){try{localStorage.setItem('luz_'+k,v);}catch(e){}}
 let modoCoche=ls('modo','km');
+let cuandoCarga=ls('cuando','0');
 function num(id,def){const v=parseFloat($(id).value.replace(',','.'));return isNaN(v)?def:v;}
 
 function renderCoche(){
@@ -310,19 +312,24 @@ function renderCoche(){
     if(b<=a){out.innerHTML='<p style="color:var(--mut)">El objetivo tiene que ser mayor que la batería actual.</p>';return;}
     kwh=kwhBat(Math.max(0,a),Math.min(100,b));
   }
+  $('cA0').classList.toggle('on',cuandoCarga==='0');
+  $('cAhora').classList.toggle('on',cuandoCarga==='ahora');
   const now=Date.now();
-  const durMs=kwh/KW_CARGA*3600000;
-  const ya=simular(now,kwh,KW_CARGA);
   const t0=proxHora(now,0);
-  const noche=simular(t0,kwh,KW_CARGA);
-  const todo=t=>eur(kwh*CON[t],2)+' €';
-  let h='<div class="fila"><div><big>'+eur(kwh,1)+' kWh</big> de la red<br><small>Tarda '+durac(durMs)+' a 12 A (≈2,8 kW)</small></div></div>';
-  h+='<div class="fila"><i class="dot t'+tramoAt(now)+'"></i><div><b>Si empiezas ahora: '+eur(ya.coste,2)+' €</b><br><small>Termina '+cuando(ya.fin,now)+'</small></div></div>';
-  h+='<div class="fila"><i class="dot tV"></i><div><b>Si lo programas a las 00:00: '+eur(noche.coste,2)+' €</b><br><small>Empieza '+cuando(t0,now)+' · termina '+cuando(noche.fin,now)+'</small></div></div>';
-  const dif=ya.coste-noche.coste;
-  if(dif>0.05)h+='<p style="margin:8px 0 0"><b>Ahorras '+eur(dif,2)+' €</b> esperando a las 00:00.</p>';
-  h+='<p style="color:var(--mut);font-size:.9rem;margin:8px 0 0">Todo en valle '+todo('V')+' · llano '+todo('L')+' · punta '+todo('P')+'</p>';
-  if(tramoAt(noche.fin-1)!=='V')h+='<div class="aviso">A 12 A no te cabe todo en el valle: acabaría en llano o punta. Mejor carga menos o empieza antes.</div>';
+  const ini=cuandoCarga==='0'?t0:now;
+  const r=simular(ini,kwh,KW_CARGA);
+  const medio=r.coste/kwh;
+  const col=tramoAt(ini);
+  let h='<div style="text-align:center;padding:6px 0 4px">'+
+        '<div style="color:var(--mut)">Esta carga te cuesta</div>'+
+        '<div style="font-size:3.4rem;font-weight:800;line-height:1.1">'+eur(r.coste,2)+' €</div>'+
+        '<div style="color:var(--mut);margin-top:2px">'+eur(kwh,1)+' kWh × '+eur(medio,3)+' €/kWh</div></div>';
+  h+='<div class="fila"><i class="dot t'+col+'"></i><div>Empieza <b>'+cuando(ini,now)+'</b> · termina <b>'+cuando(r.fin,now)+'</b><br><small>Tarda '+durac(kwh/KW_CARGA*3600000)+' a 12 A (≈2,8 kW)</small></div></div>';
+  if(cuandoCarga==='ahora'){
+    const n=simular(t0,kwh,KW_CARGA),dif=r.coste-n.coste;
+    if(dif>0.05)h+='<p style="margin:8px 0 0"><b>Esperando a las 00:00 pagarías '+eur(n.coste,2)+' €</b> ('+eur(dif,2)+' € menos).</p>';
+  }
+  if(tramoAt(r.fin-1)!=='V')h+='<div class="aviso">No te cabe todo en el valle: parte de la carga se cobra en llano o punta.</div>';
   out.innerHTML=h;
 }
 
@@ -334,7 +341,7 @@ function renderAparatos(){
     h+='<div class="card"><h2>'+a.n+'</h2><table class="ap"><tr><th></th>'+
        ['V','L','P'].map(t=>'<th class="cc'+col(t)+'"><i class="dot t'+t+'" style="display:inline-block;width:14px;height:14px;margin:0"></i></th>').join('')+'</tr>';
     for(const v of a.v){
-      h+='<tr><td>'+v.l+'<br><small style="color:var(--mut)">'+eur(v.k,2)+' kWh</small></td>'+
+      h+='<tr><td>'+v.l+'<br><small style="color:var(--mut)">'+eur(v.k,2)+' kWh'+(v.nota?' · '+v.nota:'')+'</small></td>'+
          ['V','L','P'].map(t=>'<td class="cc'+col(t)+'">'+(t===cur?'<b>':'')+eur(v.k*CON[t],2)+' €'+(t===cur?'</b>':'')+'</td>').join('')+'</tr>';
     }
     h+='</table>';
@@ -353,6 +360,8 @@ function initGastos(){
   ['inKm','inA','inB'].forEach(id=>$(id).addEventListener('input',ch));
   $('mKm').onclick=()=>{modoCoche='km';lsSet('modo','km');renderCoche();};
   $('mBat').onclick=()=>{modoCoche='bat';lsSet('modo','bat');renderCoche();};
+  $('cA0').onclick=()=>{cuandoCarga='0';lsSet('cuando','0');renderCoche();};
+  $('cAhora').onclick=()=>{cuandoCarga='ahora';lsSet('cuando','ahora');renderCoche();};
 }
 
 function render(){
