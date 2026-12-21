@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0f1514">
+<meta name="luz-version" content="1.0">
+<title>Luz</title>
+<link rel="manifest" href="manifest.json?v=1">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{--bg:#0f1514;--card:#18211f;--line:#2a3835;--txt:#e8f0ee;--mut:#93a8a3;--V:#2ecc71;--L:#f5c518;--P:#ef4444}
+html,body{margin:0;background:var(--bg);color:var(--txt);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:17px;line-height:1.35}
+body{min-height:100vh;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.wrap{width:100%;padding:12px 14px 30px}
+h1{font-size:1.25rem;margin:2px 0 10px;display:flex;justify-content:space-between;align-items:baseline}
+h1 small{font-weight:400;color:var(--mut);font-size:.8rem}
+h2{font-size:1.05rem;margin:0 0 8px}
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+.tabs button{height:52px;border-radius:14px;border:2px solid var(--line);background:var(--card);color:var(--txt);font-size:1rem;font-weight:600}
+.tabs button.on{background:#e8f0ee;color:#0f1514;border-color:#e8f0ee}
+.screen{display:none}
+.screen.on{display:block}
+.volver{position:sticky;top:0;z-index:5;width:100%;height:56px;margin:0 0 12px;border-radius:14px;border:2px solid #e8f0ee;background:#223130;color:#fff;font-size:1.15rem;font-weight:700}
+.card{background:var(--card);border-radius:18px;padding:14px;margin-top:12px}
+.hero{border-radius:22px;padding:18px 14px 16px;text-align:center;background:linear-gradient(180deg,color-mix(in srgb,var(--c) 22%,#0f1514),#0f1514 85%);border:2px solid color-mix(in srgb,var(--c) 55%,#0f1514)}
+.hero[data-t=V]{--c:var(--V)}.hero[data-t=L]{--c:var(--L)}.hero[data-t=P]{--c:var(--P)}
+.lamp{width:min(58vw,250px);aspect-ratio:1;margin:4px auto 14px;border-radius:50%;background:var(--c);display:flex;flex-direction:column;align-items:center;justify-content:center;color:#07130c;box-shadow:0 0 70px color-mix(in srgb,var(--c) 55%,transparent)}
+.lamp .sym{font-size:2.2rem;line-height:1}
+.lamp .nom{font-size:2.2rem;font-weight:800;letter-spacing:.04em}
+.msg{font-size:1.25rem;font-weight:700;margin:4px 6px 10px}
+.precio{font-size:1.1rem;color:var(--mut)}
+.precio b{font-size:2.3rem;color:var(--txt)}
+.cd{margin-top:10px;font-size:1.15rem}
+.cd b{font-size:1.4rem}
+.dia{margin-top:6px;color:var(--mut);font-size:.95rem}
+.fila{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-top:1px solid var(--line)}
+.fila:first-of-type{border-top:0}
+.dot{flex:0 0 18px;height:18px;border-radius:50%;margin-top:3px}
+.tV{background:var(--V)}.tL{background:var(--L)}.tP{background:var(--P)}
+.fila small{color:var(--mut)}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+.seg button{height:44px;border-radius:12px;border:2px solid var(--line);background:#101a18;color:var(--txt);font-weight:600;font-size:1rem}
+.seg button.on{background:#e8f0ee;color:#0f1514;border-color:#e8f0ee}
+.strip{display:grid;grid-template-columns:repeat(24,1fr);gap:2px;height:38px}
+.c{display:block;border-radius:4px}
+.c.now{outline:3px solid #fff;outline-offset:1px;position:relative;z-index:1}
+.hrs{display:flex;justify-content:space-between;color:var(--mut);font-size:.8rem;margin-top:3px}
+ul.t{margin:0;padding-left:20px}
+ul.t li{margin:6px 0}
+.wr{display:grid;grid-template-columns:76px 1fr;gap:8px;align-items:center;margin:9px 0}
+.wr .strip{height:30px}
+.wr b{font-size:.9rem}
+.wr.hoy b{color:#fff}
+.leyenda{display:flex;gap:14px;flex-wrap:wrap;color:var(--mut);font-size:.9rem;margin-top:8px}
+.leyenda span{display:flex;align-items:center;gap:6px}
+.leyenda .dot{margin:0;flex-basis:14px;height:14px}
+table{width:100%;border-collapse:collapse;font-size:.95rem}
+th,td{padding:8px 4px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--mut);font-weight:600;font-size:.82rem}
+td.n{text-align:right;white-space:nowrap}
+.pie{margin-top:18px;text-align:center;color:var(--mut);font-size:.85rem}
+#toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#e8f0ee;color:#0f1514;padding:12px 18px;border-radius:14px;font-weight:700;opacity:0;pointer-events:none;transition:opacity .25s;z-index:20;max-width:90vw;text-align:center}
+#toast.on{opacity:1}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Luz <small>Tarifa Noche · Naturgy</small></h1>
+
+  <nav class="tabs">
+    <button data-s="home" class="on">Ahora</button>
+    <button data-s="semana">Semana</button>
+    <button data-s="tarifa">Tarifa</button>
+  </nav>
+
+  <!-- AHORA -->
+  <section class="screen on" id="s-home">
+    <div class="hero" id="hero" data-t="V">
+      <div class="lamp"><span class="sym" id="sym"></span><span class="nom" id="nom"></span></div>
+      <div class="msg" id="msg"></div>
+      <div class="precio"><b id="precio"></b> €/kWh</div>
+      <div class="cd" id="cd"></div>
+      <div class="dia" id="dia"></div>
+    </div>
+
+    <div class="card" id="cuando"></div>
+
+    <div class="card">
+      <div class="seg"><button id="bHoy" class="on">Hoy</button><button id="bMan">Mañana</button></div>
+      <div id="stripHome"></div>
+    </div>
+
+    <div class="card"><h2>Ahora conviene</h2><ul class="t" id="tips"></ul></div>
+  </section>
+
+  <!-- SEMANA -->
+  <section class="screen" id="s-semana">
+    <button class="volver" data-s="home">← Volver</button>
+    <div class="card" style="margin-top:0">
+      <h2>Próximos 7 días</h2>
+      <div id="semana"></div>
+      <div class="hrs" style="margin-left:84px"><span>0</span><span>6</span><span>12</span><span>18</span><span>24</span></div>
+      <div class="leyenda">
+        <span><i class="dot tV"></i>Valle</span><span><i class="dot tL"></i>Llano</span><span><i class="dot tP"></i>Punta</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- TARIFA -->
+  <section class="screen" id="s-tarifa">
+    <button class="volver" data-s="home">← Volver</button>
+    <div class="card" style="margin-top:0">
+      <h2>Precios de tu contrato</h2>
+      <table id="tabla"></table>
+      <p style="color:var(--mut);font-size:.9rem;margin:10px 0 0">Precios con impuestos incluidos. Garantizados 12 meses desde la contratación; si Naturgy los cambia, hay que actualizar la app.</p>
+    </div>
+    <div class="card">
+      <h2>Cargar el coche (100 km ≈ 18 kWh)</h2>
+      <div id="coste"></div>
+    </div>
+    <div class="card">
+      <h2>Reglas que usa la app</h2>
+      <ul class="t">
+        <li><b>Valle:</b> de 00:00 a 08:00 de lunes a viernes, y las 24 h de sábados, domingos y festivos nacionales.</li>
+        <li>Festivos que cuentan: 1 ene, 6 ene, 1 may, 15 ago, 12 oct, 1 nov, 6 dic, 8 dic y 25 dic. Viernes Santo y festivos de comunidad o ciudad <b>no</b> cuentan.</li>
+        <li><b>Llano:</b> 08–10, 14–18 y 22–24. <b>Punta:</b> 10–14 y 18–22 (lunes a viernes).</li>
+        <li>Potencia contratada: 4,6 kW. Coche a 12 A ≈ 2,8 kW: te quedan ≈1,8 kW, así que horno, vitro y termo, de uno en uno.</li>
+        <li>Excedentes de la placa: <b id="exc"></b> €/kWh. Comprar cuesta entre 2 y 5 veces más que lo que te pagan por verter, así que gasta tu propia luz en directo.</li>
+        <li>Horario siempre de Madrid, aunque el móvil esté en otra zona.</li>
+      </ul>
+    </div>
+  </section>
+
+  <div class="pie">Versión <span id="ver"></span></div>
+</div>
+<div id="toast"></div>
+
+<script>
+const VERSION='1.0';
+//#LOGIC-START
+const TZ='Europe/Madrid';
+const FIJOS=['1-1','1-6','5-1','8-15','10-12','11-1','12-6','12-8','12-25'];
+const SIN={V:0.110,L:0.145,P:0.218};
+const CON={V:0.139905,L:0.184420,P:0.277266};
+const EXC=0.06;
+const NOM={V:'VALLE',L:'LLANO',P:'PUNTA'};
+const DIAS=['dom','lun','mar','mié','jue','vie','sáb'];
+const fmtMad=new Intl.DateTimeFormat('en-GB',{timeZone:TZ,year:'numeric',month:'numeric',day:'numeric',hour:'numeric',minute:'numeric',second:'numeric',hourCycle:'h23'});
+function madrid(ms){const o={};for(const x of fmtMad.formatToParts(new Date(ms)))o[x.type]=x.value;return{y:+o.year,m:+o.month,d:+o.day,h:(+o.hour)%24,mi:+o.minute,s:+o.second};}
+function dow(y,m,d){return new Date(Date.UTC(y,m-1,d)).getUTCDay();}
+function dayNum(y,m,d){return Math.floor(Date.UTC(y,m-1,d)/86400000);}
+function addDays(y,m,d,k){const x=new Date(Date.UTC(y,m-1,d+k));return{y:x.getUTCFullYear(),m:x.getUTCMonth()+1,d:x.getUTCDate()};}
+function tipoDia(y,m,d){const w=dow(y,m,d);if(w===0||w===6)return 'finde';if(FIJOS.includes(m+'-'+d))return 'festivo';return 'lab';}
+function tramo(y,m,d,h){if(tipoDia(y,m,d)!=='lab')return 'V';if(h<8)return 'V';if(h<10||(h>=14&&h<18)||h>=22)return 'L';return 'P';}
+function tramoAt(ms){const p=madrid(ms);return tramo(p.y,p.m,p.d,p.h);}
+function scan(ms,pred){let t=(Math.floor(ms/3600000)+1)*3600000;for(let i=0;i<24*15;i++,t+=3600000){if(pred(tramoAt(t)))return t;}return null;}
+function cuando(ms,nowMs){const a=madrid(ms),b=madrid(nowMs);const dd=dayNum(a.y,a.m,a.d)-dayNum(b.y,b.m,b.d);const hh=String(a.h).padStart(2,'0')+':00';if(dd===0)return hh;if(dd===1)return 'mañana '+hh;return DIAS[dow(a.y,a.m,a.d)]+' '+a.d+' '+hh;}
+function durac(ms){const m=Math.max(1,Math.ceil(ms/60000));const h=Math.floor(m/60),mm=m%60;if(h>=24){const d=Math.floor(h/24),hr=h%24;return d+' d'+(hr?' '+hr+' h':'');}if(h>0)return h+' h'+(mm?' '+mm+' min':'');return mm+' min';}
+function eur(x,n){return x.toFixed(n).replace('.',',');}
+//#LOGIC-END
+
+const $=id=>document.getElementById(id);
+const SYM={V:'▼',L:'◆',P:'▲'};
+const KWH100=18;
+let stripDay=0, screen='home';
+
+function strip(y,m,d,cur){
+  let s='<div class="strip">';
+  for(let h=0;h<24;h++){const t=tramo(y,m,d,h);s+='<i class="c t'+t+(cur===h?' now':'')+'" title="'+h+':00 '+NOM[t]+'"></i>';}
+  return s+'</div>';
+}
+const HRS='<div class="hrs"><span>0</span><span>6</span><span>12</span><span>18</span><span>24</span></div>';
+
+function renderHome(){
+  const now=Date.now(), p=madrid(now), cur=tramo(p.y,p.m,p.d,p.h);
+  $('hero').dataset.t=cur;
+  $('sym').textContent=SYM[cur];
+  $('nom').textContent=NOM[cur];
+  $('msg').textContent={V:'A tope: coche, lavadora, lavavajillas, termo…',L:'Normal. Lo grande, mejor esperar al valle.',P:'PARA lo grande: nada de coche, lavadora ni horno.'}[cur];
+  $('precio').textContent=eur(CON[cur],3);
+
+  const chg=scan(now,t=>t!==cur);
+  const nxt=tramoAt(chg);
+  $('cd').innerHTML=NOM[nxt].charAt(0)+NOM[nxt].slice(1).toLowerCase()+' en <b>'+durac(chg-now)+'</b> · '+cuando(chg,now);
+
+  const td=tipoDia(p.y,p.m,p.d);
+  $('dia').textContent=td==='finde'?'Fin de semana: todo el día valle':td==='festivo'?'Festivo nacional: todo el día valle':'Día laborable';
+
+  // Cuándo parar / cuándo arrancar
+  let h='';
+  for(const t of ['P','V']){
+    let ms,txt;
+    if(cur===t){ms=scan(now,x=>x!==t);txt='termina '+cuando(ms,now);}
+    else{ms=scan(now,x=>x===t);txt='empieza '+cuando(ms,now);}
+    const lbl=t==='P'?'Punta (parar lo grande)':'Valle (a tope)';
+    h+='<div class="fila"><i class="dot t'+t+'"></i><div><b>'+lbl+'</b><br>'+(cur===t?'Ahora · ':'')+txt+' <small>· en '+durac(ms-now)+'</small></div></div>';
+  }
+  $('cuando').innerHTML=h;
+
+  // Franja hoy/mañana
+  const day=addDays(p.y,p.m,p.d,stripDay);
+  $('stripHome').innerHTML=strip(day.y,day.m,day.d,stripDay===0?p.h:-1)+HRS;
+  $('bHoy').classList.toggle('on',stripDay===0);
+  $('bMan').classList.toggle('on',stripDay===1);
+
+  // Consejos
+  const c100=t=>eur(KWH100*CON[t],2);
+  const tips={
+    V:['Cargar el coche ahora es lo más barato ('+c100('V')+' € por 100 km).','Lavadora, lavavajillas y secadora: ahora.','Con el coche cargando (≈2,8 kW) te quedan ≈1,8 kW: horno, vitro y termo, de uno en uno.'],
+    L:['Si puedes esperar al valle, espera.','Con sol, lo que consuma tu placa no te cuesta nada (hasta ≈2 kW).','Coche: aquí 100 km cuestan '+c100('L')+' €; en valle, '+c100('V')+' €.'],
+    P:['Coche, lavadora, lavavajillas y horno: espera.','Con sol, tu placa cubre hasta ≈2 kW sin pagar punta.','Cada kWh de la red cuesta '+eur(CON.P,3)+' €; en valle, '+eur(CON.V,3)+' €.']
+  }[cur];
+  $('tips').innerHTML=tips.map(x=>'<li>'+x+'</li>').join('');
+}
+
+function renderSemana(){
+  const now=Date.now(), p=madrid(now);
+  let h='';
+  for(let k=0;k<7;k++){
+    const d=addDays(p.y,p.m,p.d,k);
+    const lbl=k===0?'Hoy':k===1?'Mañana':DIAS[dow(d.y,d.m,d.d)]+' '+d.d;
+    h+='<div class="wr'+(k===0?' hoy':'')+'"><b>'+lbl+'</b>'+strip(d.y,d.m,d.d,k===0?p.h:-1)+'</div>';
+  }
+  $('semana').innerHTML=h;
+}
+
+function renderTarifa(){
+  const row=(t,hor)=>'<tr><td><i class="dot t'+t+'" style="display:inline-block;vertical-align:middle;margin-right:6px;height:14px;width:14px"></i><b>'+NOM[t].charAt(0)+NOM[t].slice(1).toLowerCase()+'</b><br><small style="color:var(--mut)">'+hor+'</small></td><td class="n">'+eur(SIN[t],3)+'</td><td class="n"><b>'+eur(CON[t],3)+'</b></td></tr>';
+  $('tabla').innerHTML='<tr><th>Tramo</th><th class="n">Sin imp.</th><th class="n">Con imp.</th></tr>'+
+    row('V','00–08 L–V · findes y festivos')+row('L','08–10 · 14–18 · 22–24')+row('P','10–14 · 18–22');
+  let c='';
+  for(const t of ['V','L','P']){
+    c+='<div class="fila"><i class="dot t'+t+'"></i><div><b>'+eur(KWH100*CON[t],2)+' €</b> en '+NOM[t].toLowerCase()+'</div></div>';
+  }
+  c+='<p style="color:var(--mut);font-size:.9rem;margin:8px 0 0">Cargar de noche en vez de en punta ahorra ≈'+eur(KWH100*(CON.P-CON.V),2)+' € por cada 100 km.</p>';
+  $('coste').innerHTML=c;
+  $('exc').textContent=eur(EXC,2);
+}
+
+function render(){
+  if(screen==='home')renderHome();
+  else if(screen==='semana')renderSemana();
+}
+
+/* ---------- Navegación y botón atrás ---------- */
+function show(name){
+  screen=name;
+  document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id==='s-'+name));
+  document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.s===name));
+  window.scrollTo(0,0);
+  render();
+}
+document.querySelectorAll('[data-s]').forEach(b=>b.addEventListener('click',()=>show(b.dataset.s)));
+$('bHoy').onclick=()=>{stripDay=0;renderHome();};
+$('bMan').onclick=()=>{stripDay=1;renderHome();};
+
+let toastT=null;
+function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove('on'),2200);}
+
+let exitArmed=false, exitT=null;
+history.replaceState({n:0},'');
+history.pushState({n:1},'');
+window.addEventListener('popstate',()=>{
+  if(screen!=='home'){show('home');history.pushState({n:1},'');return;}
+  if(exitArmed){return;}               // segunda pulsación: el navegador sale
+  exitArmed=true;
+  toast('Pulsa otra vez atrás para salir');
+  clearTimeout(exitT);
+  exitT=setTimeout(()=>{exitArmed=false;history.pushState({n:1},'');},2500);
+});
+
+/* ---------- Arranque ---------- */
+$('ver').textContent=VERSION;
+renderTarifa();
+show('home');
+setInterval(render,15000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)render();});
+window.addEventListener('focus',render);
+if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{});}
+</script>
+</body>
+</html>
